@@ -19,6 +19,7 @@ use std::process::ExitCode;
 
 use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 use clap_complete::{generate, Shell};
+use tracing_subscriber::filter::{EnvFilter, LevelFilter};
 
 use i18n::{msg, Locale};
 use neatnik::clock::{Clock, FixedClock, SystemClock};
@@ -88,10 +89,16 @@ fn main() -> ExitCode {
     // 構造化ログ(エビデンス)は標準出力、人間向けのサマリ表示は標準エラー出力に分離する。
     // cron/systemd等での自動実行時は標準出力をリダイレクトするだけで、実行結果の
     // JSONログをそのまま保管・後から解析できるようにする
+    //
+    // `EnvFilter::from_default_env()`は`RUST_LOG`未指定時に`error`のみを出力するため使わない。
+    // セーフティブレーキ発動等の警告が既定で証跡に残るよう、既定を`warn`にする
+    let env_filter = EnvFilter::builder()
+        .with_default_directive(LevelFilter::WARN.into())
+        .from_env_lossy();
     tracing_subscriber::fmt()
         .json()
         .with_writer(std::io::stdout)
-        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_env_filter(env_filter)
         .init();
 
     let locale = resolve_locale();

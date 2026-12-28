@@ -267,6 +267,73 @@ fn run_sends_structured_evidence_logs_to_stdout_and_summary_to_stderr() {
         .stderr(predicate::str::contains("archived file").not());
 }
 
+/// 圧縮の成功イベント(info)と、セーフティブレーキ発動の警告(warn)が1回の実行で両方発生する設定を書く
+fn write_config_emitting_info_and_warn(path: &Path, archive_dir: &Path, delete_dir: &Path) {
+    for file in [archive_dir.join("app.log"), delete_dir.join("old.log")] {
+        fs::write(&file, b"hello").unwrap();
+        set_old_mtime(&file);
+    }
+    let content = format!(
+        r#"
+jobs:
+  - name: test-job
+    stages:
+      - type: archive
+        name: test-job-archive
+        targets:
+          - basedir: '{archive_dir}'
+            include: ["*.log"]
+      - type: delete
+        targets:
+          - basedir: '{delete_dir}'
+            include: ["*.log"]
+        safety_brake:
+          enforce: true
+          count_threshold: 0
+"#,
+        archive_dir = archive_dir.display(),
+        delete_dir = delete_dir.display()
+    );
+    fs::write(path, content).unwrap();
+}
+
+#[test]
+fn run_logs_warnings_but_not_info_events_when_rust_log_is_unset() {
+    let config_dir = tempdir().unwrap();
+    let archive_dir = tempdir().unwrap();
+    let delete_dir = tempdir().unwrap();
+    let config_path = config_dir.path().join("config.yaml");
+    write_config_emitting_info_and_warn(&config_path, archive_dir.path(), delete_dir.path());
+
+    neatnik()
+        .env_remove("RUST_LOG")
+        .args(["run", "--config"])
+        .arg(&config_path)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"level\":\"WARN\""))
+        .stdout(predicate::str::contains("safety brake triggered"))
+        .stdout(predicate::str::contains("\"level\":\"INFO\"").not())
+        .stderr(predicate::str::contains("archived 1"));
+}
+
+#[test]
+fn run_honors_an_explicit_rust_log_level_over_the_default() {
+    let config_dir = tempdir().unwrap();
+    let archive_dir = tempdir().unwrap();
+    let delete_dir = tempdir().unwrap();
+    let config_path = config_dir.path().join("config.yaml");
+    write_config_emitting_info_and_warn(&config_path, archive_dir.path(), delete_dir.path());
+
+    neatnik()
+        .env("RUST_LOG", "error")
+        .args(["run", "--config"])
+        .arg(&config_path)
+        .assert()
+        .success()
+        .stdout(predicate::str::is_empty());
+}
+
 #[test]
 fn run_executes_the_full_pipeline_in_one_pass() {
     let source_dir = tempdir().unwrap();
