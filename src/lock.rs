@@ -59,7 +59,7 @@ impl JobLock for FileJobLock {
         let result = match lock.try_write() {
             Ok(_guard) => Some(f()),
             Err(_) => {
-                tracing::warn!(job = job_name, path = %path.display(), "job is already running, skipping (BR-16)");
+                tracing::warn!(job = job_name, path = %path.display(), "job is already running, skipping");
                 None
             }
         };

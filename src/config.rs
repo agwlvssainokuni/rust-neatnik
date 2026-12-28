@@ -330,7 +330,7 @@ fn validate_unique_target_names(
             return Err(ConfigError::Invalid {
                 job: job_name.to_string(),
                 reason: format!(
-                    "archive \"{archive_name}\": duplicate target name \"{name}\" among targets (bundle mode requires unique target names, BR-2.2)"
+                    "archive \"{archive_name}\": duplicate target name \"{name}\" among targets (bundle mode requires unique target names)"
                 ),
             });
         }

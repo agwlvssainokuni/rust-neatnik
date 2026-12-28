@@ -92,13 +92,13 @@ pub fn run(
         tracing::warn!(
             count = evaluation.count,
             total_bytes = evaluation.total_bytes,
-            "safety brake triggered, blocking delete stage for this run (BR-13)"
+            "safety brake triggered, blocking delete stage for this run"
         );
     } else if evaluation.triggered {
         tracing::warn!(
             count = evaluation.count,
             total_bytes = evaluation.total_bytes,
-            "safety brake threshold exceeded but enforce is false, continuing (BR-13)"
+            "safety brake threshold exceeded but enforce is false, continuing"
         );
     }
 

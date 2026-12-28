@@ -170,7 +170,7 @@ fn scan_targets(
                     path: candidate.path,
                     stage,
                     status: OutcomeStatus::Skipped,
-                    reason: Some("file is in use (BR-7)".to_string()),
+                    reason: Some("file is in use".to_string()),
                 });
             } else {
                 usable.push(candidate);
@@ -204,7 +204,7 @@ fn run_archive_entry(
                 path: candidate.path,
                 stage: StageKind::Archive,
                 status: OutcomeStatus::Skipped,
-                reason: Some("file is in use (BR-7)".to_string()),
+                reason: Some("file is in use".to_string()),
             });
         }
 
@@ -321,7 +321,7 @@ fn run_bundle_archive(
                         path: stale_path.clone(),
                         stage: StageKind::Archive,
                         status: OutcomeStatus::Skipped,
-                        reason: Some("bundle member newer than existing bundle (BR-3)".to_string()),
+                        reason: Some("bundle member newer than existing bundle".to_string()),
                     });
                 }
             }
@@ -401,7 +401,7 @@ fn run_relocate_entry(
                         path: candidate.path,
                         stage: StageKind::Relocate,
                         status: OutcomeStatus::Skipped,
-                        reason: Some("destination conflict, on_conflict=skip (BR-12)".to_string()),
+                        reason: Some("destination conflict, on_conflict=skip".to_string()),
                     });
                 }
             },
@@ -487,7 +487,7 @@ fn run_delete_entry(
                     path: result.path,
                     stage: StageKind::Delete,
                     status: OutcomeStatus::Skipped,
-                    reason: Some("safety brake triggered (BR-13)".to_string()),
+                    reason: Some("safety brake triggered".to_string()),
                 });
             }
             delete::DeleteOutcome::Failed => {
@@ -639,7 +639,7 @@ mod tests {
             .skipped
             .iter()
             .any(|outcome| outcome.stage == StageKind::Archive
-                && outcome.reason.as_deref() == Some("file is in use (BR-7)")));
+                && outcome.reason.as_deref() == Some("file is in use")));
     }
 
     #[test]

@@ -361,10 +361,10 @@ pub mod msg {
 
     pub fn job_skipped_locked(locale: Locale, job_name: &str) -> String {
         match locale {
-            Locale::En => format!("job \"{job_name}\" skipped: already running (lock held, BR-16)"),
-            Locale::Ja => format!(
-                "ジョブ\"{job_name}\"はスキップされました: 多重起動を検知(ロック取得済み、BR-16)"
-            ),
+            Locale::En => format!("job \"{job_name}\" skipped: already running (lock held)"),
+            Locale::Ja => {
+                format!("ジョブ\"{job_name}\"はスキップされました: 多重起動を検知(ロック取得済み)")
+            }
         }
     }
 
@@ -412,9 +412,9 @@ pub mod msg {
 
     pub fn safety_brake_triggered(locale: Locale, job_name: &str) -> String {
         match locale {
-            Locale::En => format!("  safety brake triggered for job \"{job_name}\" (BR-13)"),
+            Locale::En => format!("  safety brake triggered for job \"{job_name}\""),
             Locale::Ja => {
-                format!("  ジョブ\"{job_name}\"でセーフティブレーキが発動しました(BR-13)")
+                format!("  ジョブ\"{job_name}\"でセーフティブレーキが発動しました")
             }
         }
     }

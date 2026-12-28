@@ -259,7 +259,7 @@ fn run_bundle_group(
                     tracing::warn!(
                         path = %member.path.display(),
                         bundle = %bundle_path.display(),
-                        "bundle member is newer than existing bundle (BR-3)"
+                        "bundle member is newer than existing bundle"
                     );
                     stale.push(member.path.clone());
                 }
