@@ -418,8 +418,7 @@ fn run_relocate_entry(
     Ok(())
 }
 
-/// deleteエントリを実行する。セーフティブレーキはこのエントリ単位で評価する
-/// (2026-08-02改訂: ジョブ全体ではなくdeleteエントリ単位)
+/// deleteエントリを実行する。セーフティブレーキは、ジョブ全体ではなくこのエントリ単位で評価する
 fn run_delete_entry(
     job_name: &str,
     delete_config: &DeleteConfig,
@@ -688,8 +687,8 @@ mod tests {
 
         // dry-runは各エントリが「現時点でディスク上に存在するもの」だけを独立に報告する。
         // archiveの出力はdry-runでは実際には作られないため、relocate/delete(archiveの出力
-        // パターンを監視するtargets)の対象はまだ存在せず0件になる。これは「メモリ上で候補を
-        // 持ち越す」旧設計とは異なる、stagesの独立スキャン方式(2026-08-02改訂)の帰結
+        // パターンを監視するtargets)の対象はまだ存在せず0件になる。前段の結果をメモリ上で
+        // 持ち越さず、各エントリが自身のtargetsを独立にスキャンする方式の帰結
         assert_eq!(summary.archived_count, 1);
         assert_eq!(summary.relocated_count, 0);
         assert_eq!(summary.deleted_count, 0);
