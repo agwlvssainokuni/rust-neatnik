@@ -179,7 +179,7 @@ systemdサービスとして実行する場合、`RUST_LOG=info`を`Environment=
 
 ## アーキテクチャ
 
-lib(`src/lib.rs`以下)+ bin(`src/main.rs`)構成です。CLIをメインターゲットとしつつ、ファイル走査・アーカイブ命名・ロック等の再利用性の高い部品はライブラリのモジュール(`config`/`scan`/`archive`/`relocate`/`delete`/`lock`/`clock`/`notify`/`error`/`pipeline`)として分離しています。詳細は`cargo doc --open`で生成されるAPIドキュメント、および`aidlc-docs/construction/neatnik-cli/`配下の設計ドキュメントを参照してください。
+lib(`src/lib.rs`以下)+ bin(`src/main.rs`)構成です。CLIをメインターゲットとしつつ、ファイル走査・アーカイブ命名・ロック等の再利用性の高い部品はライブラリのモジュール(`config`/`scan`/`archive`/`relocate`/`delete`/`lock`/`clock`/`notify`/`error`/`pipeline`)として分離しています。詳細は`cargo doc --open`で生成されるAPIドキュメントを参照してください。
 
 ## 開発
 
