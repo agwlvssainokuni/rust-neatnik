@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 退避(保管フォルダへの移動)処理(FR-3、BR-11、BR-12)。
+//! 退避(保管フォルダへの移動)処理。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,11 +32,11 @@ pub struct RelocateResult {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RelocateOutcome {
     Moved,
-    /// `on_conflict: skip`により何もせず対象ファイルをそのまま残した(BR-12)
+    /// `on_conflict: skip`により何もせず対象ファイルをそのまま残した
     Skipped,
 }
 
-/// FR-3/BR-11/BR-12: ファイルを保管先へコピー(mtime・パーミッション保持)後、元ファイルを削除する
+/// ファイルを保管先へコピー(mtime・パーミッション保持)後、元ファイルを削除する
 pub fn run(
     candidate: &FileCandidate,
     config: &RelocateConfig,
@@ -60,7 +60,7 @@ pub fn run(
         })?;
     }
 
-    // std::fs::copyはUnix系ではパーミッション(モードビット)も複製する(BR-11)
+    // std::fs::copyはUnix系ではパーミッション(モードビット)も複製する
     fs::copy(&candidate.path, &destination).map_err(|source| RelocateError::Copy {
         from: candidate.path.clone(),
         to: destination.clone(),
@@ -120,7 +120,7 @@ fn compute_destination(
     Ok(base.join(relative))
 }
 
-/// BR-12: `on_conflict`設定に従う。`Some(path)`はコピー先、`None`はスキップを表す
+/// 移動先に同名ファイルがある場合、`on_conflict`設定に従う。`Some(path)`はコピー先、`None`はスキップを表す
 fn resolve_conflict(
     destination: PathBuf,
     policy: ConflictPolicy,

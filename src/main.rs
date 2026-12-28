@@ -108,7 +108,7 @@ fn main() -> ExitCode {
     match run_command(command, locale) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            // ユーザー向けには一般化されたメッセージ、詳細はtracing経由で記録する(SECURITY-15)
+            // ユーザー向けには一般化されたメッセージ、詳細はtracing経由で記録する
             eprintln!("error: {err}");
             tracing::error!(error = %err, "command failed");
             ExitCode::FAILURE
@@ -130,7 +130,7 @@ fn resolve_config_path(explicit: Option<PathBuf>) -> PathBuf {
     explicit.unwrap_or_else(|| PathBuf::from(DEFAULT_CONFIG_PATH))
 }
 
-/// BR-5: 設定ファイル不在時は`neatnik init`の実行を提案する
+/// 設定ファイル不在時は`neatnik init`の実行を提案する
 fn load_config(explicit: Option<PathBuf>, locale: Locale) -> anyhow::Result<RootConfig> {
     let path = resolve_config_path(explicit);
     if !path.exists() {
@@ -139,7 +139,7 @@ fn load_config(explicit: Option<PathBuf>, locale: Locale) -> anyhow::Result<Root
     Ok(RootConfig::load_from_path(&path)?)
 }
 
-/// FR-13: `--now`(RFC3339)が指定されていればそれを固定時刻として使う。省略時はシステム時刻を使う
+/// `--now`(RFC3339)が指定されていればそれを固定時刻として使う。省略時はシステム時刻を使う
 fn resolve_clock(now: Option<&str>, locale: Locale) -> anyhow::Result<Box<dyn Clock>> {
     match now {
         None => Ok(Box::new(SystemClock)),
@@ -210,7 +210,7 @@ fn cmd_run(args: RunArgs, locale: Locale) -> anyhow::Result<()> {
 }
 
 fn cmd_validate(opts: ConfigOpts, locale: Locale) -> anyhow::Result<()> {
-    // --nowはrun/list/validateで共通のオプションとして受け付ける(FR-13)が、validateは
+    // --nowはrun/list/validateで共通のオプションとして受け付けるが、validateは
     // 日時に基づくファイル走査を行わないため、ここでは形式検証にのみ使う
     let _clock = resolve_clock(opts.now.as_deref(), locale)?;
     let config = load_config(opts.config, locale)?;

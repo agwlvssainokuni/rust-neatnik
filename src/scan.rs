@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! ファイル走査・基準日時決定・書き込み中判定(FR-1、BR-6、BR-7、BR-7.1)。
+//! ファイル走査・基準日時決定・書き込み中判定。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,7 +32,7 @@ pub struct WatchTargetRef {
     pub name: String,
 }
 
-/// スキャンで検出されたファイル1件(domain-entities.md)。
+/// スキャンで検出されたファイル1件。
 #[derive(Debug, Clone)]
 pub struct FileCandidate {
     pub path: PathBuf,
@@ -42,12 +42,12 @@ pub struct FileCandidate {
     pub in_use: bool,
 }
 
-/// 他プロセスが書き込み中かをベストエフォートで判定する(NFR-OS)。
+/// 他プロセスが書き込み中かをベストエフォートで判定する。検知方法はOSごとに異なる。
 pub trait WriteGuardDetector {
     fn is_in_use(&self, path: &Path) -> bool;
 }
 
-/// Linux/macOS向け実装(BR-7): flockによるアドバイザリロック検知 + 直近更新時刻のヒューリスティック
+/// Linux/macOS向け実装: flockによるアドバイザリロック検知 + 直近更新時刻のヒューリスティック
 #[derive(Debug, Clone, Copy)]
 pub struct UnixWriteGuardDetector {
     pub recent_threshold: Duration,
@@ -93,7 +93,7 @@ impl UnixWriteGuardDetector {
     }
 }
 
-/// Windows向け実装(BR-7): 共有モードでのオープン試行による`ERROR_SHARING_VIOLATION`検知
+/// Windows向け実装: 共有モードでのオープン試行による`ERROR_SHARING_VIOLATION`検知
 #[cfg(windows)]
 mod windows_impl {
     use std::os::windows::ffi::OsStrExt;
@@ -234,7 +234,7 @@ pub fn scan_target(
     Ok(candidates)
 }
 
-/// BR-6: `exclude`は`include`より優先する。両パターンとも`basedir`からの相対パスに対して評価する
+/// `exclude`は`include`より優先する。両パターンとも`basedir`からの相対パスに対して評価する
 fn is_included(relative: &Path, include: &[String], exclude: &[String]) -> bool {
     let matches_any = |patterns: &[String]| {
         patterns.iter().any(|pattern| {
@@ -282,7 +282,7 @@ fn metadata_time_to_utc(
     Ok(DateTime::<Utc>::from(system_time))
 }
 
-/// BR-7.1: `FilenameDateRule`を上から順に照合し、最初にマッチ+パース成功したものを採用する
+/// `FilenameDateRule`を上から順に照合し、最初にマッチ+パース成功したものを採用する
 pub fn extract_filename_date(rules: &[FilenameDateRule], file_name: &str) -> Option<DateTime<Utc>> {
     rules
         .iter()
@@ -501,7 +501,7 @@ mod tests {
     }
 
     proptest::proptest! {
-        /// PBT-02(往復性): 日付を"%Y%m%d"形式でファイル名に埋め込み、FilenameDateRuleで
+        /// 往復性: 日付を"%Y%m%d"形式でファイル名に埋め込み、FilenameDateRuleで
         /// 抽出した日付が元の日付と一致する
         #[test]
         fn filename_date_rule_round_trips_formatted_dates(

@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 「現在時刻」取得の抽象(FR-13の`--now`オーバーライドをテスト容易な形で実現する)。
+//! 「現在時刻」取得の抽象(`--now`オーバーライドをテスト容易な形で実現する)。
 
 use chrono::{DateTime, Utc};
 
-/// 「現在時刻」取得の抽象。テスト容易性(PBT-09)と`--now`オーバーライド(FR-13)のために導入する。
+/// 「現在時刻」取得の抽象。テスト容易性と`--now`オーバーライドのために導入する。
 pub trait Clock {
     fn now(&self) -> DateTime<Utc>;
 }
@@ -31,7 +31,7 @@ impl Clock for SystemClock {
     }
 }
 
-/// 固定の日時を返す実装。`--now`オプション(FR-13)およびテストで使う。
+/// 固定の日時を返す実装。`--now`オプションおよびテストで使う。
 #[derive(Debug, Clone, Copy)]
 pub struct FixedClock {
     now: DateTime<Utc>,

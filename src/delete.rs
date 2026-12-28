@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 削除処理・セーフティブレーキ(FR-4、BR-13、BR-14)。
+//! 削除処理・セーフティブレーキ。
 
 use std::fs;
 use std::path::PathBuf;
@@ -22,7 +22,7 @@ use crate::scan::FileCandidate;
 
 const BYTES_PER_GB: f64 = 1024.0 * 1024.0 * 1024.0;
 
-/// BR-13の閾値評価結果。
+/// セーフティブレーキの閾値評価結果。
 #[derive(Debug, Clone, PartialEq)]
 pub struct SafetyBrakeEvaluation {
     pub triggered: bool,
@@ -30,7 +30,7 @@ pub struct SafetyBrakeEvaluation {
     pub total_bytes: u64,
 }
 
-/// BR-13: 削除対象の件数・合計容量を閾値と比較する(純粋関数)。
+/// 削除対象の件数・合計容量を閾値と比較する(純粋関数)。
 pub fn evaluate_safety_brake(
     candidates: &[FileCandidate],
     config: &SafetyBrakeConfig,
@@ -56,9 +56,9 @@ pub fn evaluate_safety_brake(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeleteOutcome {
     Deleted,
-    /// `--dry-run`により実削除を行わなかった(BR-14)
+    /// `--dry-run`により実削除を行わなかった
     DryRun,
-    /// セーフティブレーキ(`enforce: true`)発動により削除をブロックした(BR-13)
+    /// セーフティブレーキ(`enforce: true`)発動により削除をブロックした
     Blocked,
     Failed,
 }
@@ -75,11 +75,11 @@ pub struct DeleteRunReport {
     pub results: Vec<DeleteResult>,
 }
 
-/// BR-13/BR-14: セーフティブレーキを評価し、ブロックされていなければ削除を実行する。
+/// セーフティブレーキを評価し、ブロックされていなければ削除を実行する。`dry_run`時は実削除を行わない。
 ///
-/// **既知の制約**: BR-13後半の「`enforce: true`発動後、人手でロック解除するまで次回実行も
-/// 自動的に止め続ける」永続的な状態保持は、具体的なロックファイル形式・解除コマンドが
-/// Functional/NFR Designで未確定のため本ステップでは未実装。現状は実行のたびに閾値を再評価する
+/// **既知の制約**: `enforce: true`で発動しても、その状態は次回実行に引き継がれない。人手で
+/// 解除するまで次回以降も止め続ける永続的な状態保持は、ロックファイル形式・解除コマンドが
+/// 未確定のため未実装。現状は実行のたびに閾値を再評価する
 pub fn run(
     candidates: &[FileCandidate],
     config: &SafetyBrakeConfig,

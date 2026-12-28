@@ -12,25 +12,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 多重起動防止のアドバイザリファイルロック(FR-8、BR-16)。
+//! 多重起動防止のアドバイザリファイルロック。
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::error::{LockError, NeatnikError};
 
-/// ジョブ多重起動防止のアドバイザリファイルロック(FR-8, BR-16)。
+/// ジョブ多重起動防止のアドバイザリファイルロック。
 ///
 /// `acquire`+`LockGuard`ではなく、クロージャにロック区間を委ねるスコープ方式を採用する
 /// (fd-lockのガードがロックファイルの借用元に紐づくため、所有権を返す設計より単純かつ安全)。
-/// ロック取得済みの場合は`Ok(None)`を返しジョブをスキップする(BR-16、エラーにはしない)
+/// ロック取得済みの場合は`Ok(None)`を返しジョブをスキップする(エラーにはしない)
 pub trait JobLock {
     fn with_lock<F, T>(&self, job_name: &str, f: F) -> Result<Option<T>, NeatnikError>
     where
         F: FnOnce() -> T;
 }
 
-/// `fd-lock`ベースの実装。ロックファイルは設定ファイルと同じディレクトリに`.<job-name>.lock`として作成する(FD-A3)
+/// `fd-lock`ベースの実装。ロックファイルは設定ファイルと同じディレクトリに`.<job-name>.lock`として作成する
 pub struct FileJobLock {
     directory: PathBuf,
 }

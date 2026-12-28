@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 設定モデル(YAML)の定義・パース・バリデーション(FR-7)。
+//! 設定モデル(YAML)の定義・パース・バリデーション。
 
 use std::collections::HashSet;
 use std::fs;
@@ -23,7 +23,7 @@ use serde::Deserialize;
 
 use crate::error::ConfigError;
 
-/// 設定ファイルのルート(FR-7)。`jobs`のリストを持つ。
+/// 設定ファイルのルート。`jobs`のリストを持つ。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RootConfig {
@@ -48,7 +48,7 @@ impl RootConfig {
         })
     }
 
-    /// 全ジョブをバリデーションし、警告(BR-2)の一覧を返す。エラー(BR-2.1/BR-2.2等)があれば最初の1件を返す。
+    /// 全ジョブをバリデーションし、警告(`stages`が空のジョブ)の一覧を返す。エラーがあれば最初の1件を返す。
     pub fn validate(&self) -> Result<Vec<ValidationWarning>, ConfigError> {
         let mut warnings = Vec::new();
         for job in &self.jobs {
@@ -58,13 +58,13 @@ impl RootConfig {
     }
 }
 
-/// ジョブ単位(ロックスコープ、FR-5・FR-8)の設定。
+/// ジョブ単位の設定。ジョブは多重起動防止ロックの単位でもある。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct JobConfig {
     pub name: String,
     /// archive/relocate/deleteのステージエントリを任意個・任意の順序で並べたリスト。
-    /// 書かれた順序どおりに実行する(BR-9)。`enabled`という概念は持たない
+    /// 書かれた順序どおりに実行する。`enabled`という概念は持たない
     #[serde(default)]
     pub stages: Vec<StageConfig>,
 }
@@ -78,7 +78,7 @@ pub enum StageConfig {
     Delete(DeleteConfig),
 }
 
-/// アーカイブ段階の設定(FR-2)。
+/// アーカイブ段階の設定。
 #[derive(Debug, Clone, Deserialize)]
 #[cfg_attr(test, derive(Default))]
 #[serde(deny_unknown_fields)]
@@ -93,7 +93,7 @@ pub struct ArchiveConfig {
     pub format: ArchiveFormat,
     #[serde(default)]
     pub bundle: BundleKind,
-    /// バンドル期間境界の計算に使うタイムゾーン(BR-10)。省略時はローカルタイムゾーンを使う
+    /// バンドル期間境界の計算に使うタイムゾーン。省略時はローカルタイムゾーンを使う
     #[serde(default)]
     pub bundle_timezone: Option<String>,
     #[serde(default)]
@@ -130,7 +130,7 @@ pub enum OnStaleBundleMember {
     Error,
 }
 
-/// 退避段階の設定(FR-3)。
+/// 退避段階の設定。
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct RelocateConfig {
@@ -158,7 +158,7 @@ pub enum ConflictPolicy {
     Error,
 }
 
-/// 削除段階の設定(FR-4)。
+/// 削除段階の設定。
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct DeleteConfig {
@@ -175,7 +175,7 @@ pub struct SafetyBrakeConfig {
     pub size_threshold_gb: Option<f64>,
 }
 
-/// 1つの監視対象ディレクトリとそのパターン(FR-1)。archive/relocate/deleteの各エントリが
+/// 1つの監視対象ディレクトリとそのパターン。archive/relocate/deleteの各エントリが
 /// 自身の`targets`として個別に持つ。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -202,7 +202,7 @@ impl WatchTarget {
         }
     }
 
-    /// `basedir`を正規化する(NFR-Design: パストラバーサル対策の起点)。
+    /// `basedir`を正規化する(パストラバーサル対策の起点)。
     pub fn canonical_basedir(&self, job_name: &str) -> Result<PathBuf, ConfigError> {
         self.basedir
             .canonicalize()
@@ -231,7 +231,7 @@ pub fn is_within_basedir(basedir: &Path, candidate: &Path) -> bool {
     candidate.starts_with(basedir)
 }
 
-/// `basis: FilenameDate`における日付抽出ルール1件(BR-7.1)。
+/// `basis: FilenameDate`における日付抽出ルール1件。
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FilenameDateRule {
@@ -239,7 +239,7 @@ pub struct FilenameDateRule {
     pub format: String,
 }
 
-/// 基準日時の情報源。`Ctime`は削除済み(2026-08-02): archive/relocateがmtime継承(BR-9)のために
+/// 基準日時の情報源。`Ctime`は削除済み(2026-08-02): archive/relocateがmtime継承のために
 /// 出力ファイルのmtimeを明示的に設定する操作は、OS仕様上ctimeを「今」にリセットする副作用を
 /// 伴うため、一度でもarchive/relocateを経由したファイルではctime基準の経過日数計算が機能しない
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -253,8 +253,8 @@ pub enum BasisKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValidationWarning(pub String);
 
-/// ジョブ1件をバリデーションする(BR-2: 空stages警告、BR-2.1: targets必須、
-/// BR-2.2: バンドルモードでのターゲット名重複禁止、RelocateConfig.destination必須チェック、
+/// ジョブ1件をバリデーションする(空stages警告、targets必須、
+/// バンドルモードでのターゲット名重複禁止、RelocateConfig.destination必須チェック、
 /// basedir到達可能性)。
 pub fn validate_job(job: &JobConfig) -> Result<Vec<ValidationWarning>, ConfigError> {
     let mut warnings = Vec::new();
@@ -301,7 +301,7 @@ pub fn validate_job(job: &JobConfig) -> Result<Vec<ValidationWarning>, ConfigErr
     Ok(warnings)
 }
 
-/// BR-2.1: ステージエントリの`targets`は空であってはならない
+/// ステージエントリの`targets`は空であってはならない(処理対象を一切持てないため)
 fn validate_targets_present(
     job_name: &str,
     stage_kind: &str,
@@ -316,7 +316,8 @@ fn validate_targets_present(
     Ok(())
 }
 
-/// BR-2.2: バンドルモードのarchiveエントリ内で、解決後のターゲット名が重複してはならない
+/// バンドルモードのarchiveエントリ内で、解決後のターゲット名が重複してはならない
+/// (異なるターゲットが同じバンドルパスに解決され、後のターゲットがアーカイブされなくなるため)
 fn validate_unique_target_names(
     job_name: &str,
     archive_name: &str,
@@ -337,7 +338,7 @@ fn validate_unique_target_names(
     Ok(())
 }
 
-/// BR-4: 未知フィールドをレーベンシュタイン距離で既知候補と比較し、類似フィールドを提示する
+/// 未知フィールドをレーベンシュタイン距離で既知候補と比較し、類似フィールドを提示する
 fn unknown_field_error(source: &serde_norway::Error) -> Option<ConfigError> {
     let message = source.to_string();
     let field_re = Regex::new(r"unknown field `([^`]+)`, expected (?:one of )?(.+)").ok()?;

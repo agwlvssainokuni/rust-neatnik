@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 通知抽象(FR-10)。MVPではトレイトの定義のみ行い、具体実装(メール/Slack等)は行わない。
+//! 通知抽象。MVPではトレイトの定義のみ行い、具体実装(メール/Slack等)は行わない。
 
 use std::path::PathBuf;
 
-/// エラー・セーフティブレーキ発動等の通知イベント(FR-10)。
+/// エラー・セーフティブレーキ発動等の通知イベント。
 #[derive(Debug, Clone, PartialEq)]
 pub enum NotificationEvent {
     JobFailed {
@@ -35,7 +35,7 @@ pub enum NotificationEvent {
     },
 }
 
-/// 通知先の抽象(FR-10)。MVPでは本トレイトの定義のみ行い、具体実装(メール/Slack等)は行わない
+/// 通知先の抽象。MVPでは本トレイトの定義のみ行い、具体実装(メール/Slack等)は行わない
 pub trait Notifier {
     fn notify(&self, event: NotificationEvent);
 }

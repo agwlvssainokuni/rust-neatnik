@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 圧縮・アーカイブ処理(単体ファイル/バンドル、FR-2、BR-3、BR-8、BR-9、BR-10)。
+//! 圧縮・アーカイブ処理(単体ファイル/バンドル)。
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -40,7 +40,7 @@ impl ArchiveFormat {
     }
 
     /// バンドル圧縮の拡張子。gzip単体では複数ファイルをまとめられないため、
-    /// `tar.gz`として扱う(BR-8)
+    /// `tar.gz`として扱う
     fn bundle_extension(&self) -> &'static str {
         match self {
             ArchiveFormat::Zip => "zip",
@@ -49,7 +49,8 @@ impl ArchiveFormat {
     }
 }
 
-/// アーカイブファイルの命名規則(BR-8)。
+/// アーカイブファイルの命名規則。同じ入力から常に同じ名前を得るため、実行時刻ではなく
+/// 元ファイルの基準日時を使う
 pub struct ArchiveNamer;
 
 impl ArchiveNamer {
@@ -69,7 +70,7 @@ impl ArchiveNamer {
     }
 
     /// バンドル圧縮の命名: `<archive名>.<ターゲット名>.<期間キー>.<拡張子>`。拡張子は`format`により
-    /// `tar.gz`または`zip`(BR-8)。出力先はターゲットの`basedir`直下
+    /// `tar.gz`または`zip`。出力先はターゲットの`basedir`直下
     pub fn bundle_name(
         archive_name: &str,
         target_name: &str,
@@ -84,7 +85,7 @@ impl ArchiveNamer {
     }
 }
 
-/// バンドルの期間キー(BR-10)。同じ入力に対し常に同じ結果を返す決定的な関数
+/// バンドルの期間キー(日/週/月)。同じ入力に対し常に同じ結果を返す決定的な関数
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BundleKey(pub String);
 
@@ -103,7 +104,7 @@ impl BundleKey {
     }
 }
 
-/// `bundle_timezone`設定(BR-10)からタイムゾーンを解決する。省略時はローカルタイムゾーンを使う
+/// `bundle_timezone`設定からタイムゾーンを解決する。省略時はローカルタイムゾーンを使う
 pub fn resolve_timezone(configured: Option<&str>) -> Result<Tz, ArchiveError> {
     let name = match configured {
         Some(tz) => tz.to_string(),
@@ -123,7 +124,8 @@ pub struct SingleFileRunResult {
     pub created: bool,
 }
 
-/// BR-8/BR-9/BR-3: 単体ファイルを圧縮する。既に決定的な名前の出力が存在する場合は再作成しない(冪等性)
+/// 単体ファイルを圧縮する。出力のmtimeは元ファイルの基準日時を引き継ぐ。
+/// 既に決定的な名前の出力が存在する場合は再作成しない(冪等性)
 pub fn run_single_file(
     candidate: &FileCandidate,
     config: &ArchiveConfig,
@@ -192,7 +194,7 @@ pub struct BundleGroupResult {
     pub outcome: Result<BundleRunResult, ArchiveError>,
 }
 
-/// BR-10: 各ファイルの基準日時でグルーピングし、期間キーごとにバンドルを作成する(ターゲット単位)
+/// 各ファイルの基準日時でグルーピングし、期間キーごとにバンドルを作成する(ターゲット単位)
 pub fn run_bundle(
     archive_name: &str,
     target: &WatchTargetRef,
@@ -269,7 +271,7 @@ fn run_bundle_group(
                 }
             }
         }
-        // BR-3: 既存バンドルが見つかった場合、スキップ・記録のいずれのケースでもファイル・バンドルには手を加えない
+        // 既存バンドルが見つかった場合、スキップ・記録のいずれのケースでもファイル・バンドルには手を加えない
         return Ok(BundleRunResult {
             bundle_path,
             created: false,
@@ -339,7 +341,7 @@ fn temp_path_for(destination: &Path) -> PathBuf {
     destination.with_file_name(format!(".{file_name}.tmp"))
 }
 
-/// 任意のファイルのmtimeを設定する(BR-9/BR-11で共通に使う)。relocateモジュールからも再利用する
+/// 任意のファイルのmtimeを設定する。基準日時を後続ステージへ引き継ぐため、relocateモジュールからも再利用する
 pub(crate) fn set_mtime(path: &Path, datetime: DateTime<Utc>) -> std::io::Result<()> {
     let file_time = FileTime::from_system_time(SystemTime::from(datetime));
     filetime::set_file_mtime(path, file_time)
@@ -438,7 +440,7 @@ fn write_tar_gz(entries: &[(PathBuf, String)], destination: &Path) -> Result<(),
     Ok(())
 }
 
-/// バンドル圧縮のzip形式(BR-8)。単体ファイルのzip圧縮(`write_zip_single`)と異なり、
+/// バンドル圧縮のzip形式。単体ファイルのzip圧縮(`write_zip_single`)と異なり、
 /// 複数エントリを1つのzipにまとめる
 fn write_zip_bundle(entries: &[(PathBuf, String)], destination: &Path) -> Result<(), ArchiveError> {
     let file = fs::File::create(destination).map_err(|source_err| ArchiveError::Create {
@@ -502,7 +504,7 @@ mod tests {
     }
 
     #[test]
-    fn single_file_name_matches_br8_format() {
+    fn single_file_name_matches_naming_format() {
         let basis = Utc.with_ymd_and_hms(2026, 7, 25, 3, 15, 42).unwrap();
         let name = ArchiveNamer::single_file_name(
             Path::new("/var/log/app/app.log"),
@@ -516,7 +518,7 @@ mod tests {
     }
 
     #[test]
-    fn bundle_name_matches_br8_format() {
+    fn bundle_name_matches_naming_format() {
         let name = ArchiveNamer::bundle_name(
             "app-server-logs",
             "var-log-app",
@@ -883,7 +885,7 @@ mod tests {
             prop_assert_eq!(first, second);
         }
 
-        /// PBT-02(往復性): 圧縮(gzip/zip/tar.gz)→解凍した内容が元のバイト列と一致する
+        /// 往復性: 圧縮(gzip/zip/tar.gz)→解凍した内容が元のバイト列と一致する
         #[test]
         fn single_file_archive_round_trips_content(
             content in crate::test_support::arb_file_bytes(),

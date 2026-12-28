@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 全体オーケストレーション。1ジョブの`stages`を先頭から順に1エントリずつ処理し(BR-9)、
-//! 複数ジョブの逐次処理(BR-15)を実装する。
+//! 全体オーケストレーション。1ジョブの`stages`を先頭から順に1エントリずつ処理し、
+//! 複数ジョブの逐次処理を実装する。
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -53,7 +53,7 @@ pub struct StageOutcome {
     pub reason: Option<String>,
 }
 
-/// ジョブ1回の実行結果サマリ(NFR-1: dry-run時も対象件数・合計サイズを表示するために使う)。
+/// ジョブ1回の実行結果サマリ(dry-run時も対象件数・合計サイズを表示するために使う)。
 #[derive(Debug, Clone, Default)]
 pub struct JobSummary {
     pub job_name: String,
@@ -72,7 +72,7 @@ fn elapsed_days(now: DateTime<Utc>, basis: DateTime<Utc>) -> i64 {
     (now - basis).num_days()
 }
 
-/// BR-16: ジョブロックを取得して`run_job_locked`を実行する。取得済みの場合は`Ok(None)`を返しジョブをスキップする
+/// ジョブロックを取得して`run_job_locked`を実行する。取得済みの場合は`Ok(None)`を返しジョブをスキップする
 pub fn run_job<L: JobLock>(
     job: &JobConfig,
     clock: &dyn Clock,
@@ -84,7 +84,7 @@ pub fn run_job<L: JobLock>(
     outcome.transpose()
 }
 
-/// BR-15: 複数ジョブを逐次処理する。1ジョブの失敗は他のジョブの処理を止めない
+/// 複数ジョブを逐次処理する。1ジョブの失敗は他のジョブの処理を止めない
 pub fn run_all<L: JobLock>(
     jobs: &[JobConfig],
     clock: &dyn Clock,
@@ -102,7 +102,7 @@ pub fn run_all<L: JobLock>(
         .collect()
 }
 
-/// BR-9: `stages`を書かれた順序どおりに1エントリずつ処理する。並べ替えは行わない
+/// `stages`を書かれた順序どおりに1エントリずつ処理する。並べ替えは行わない
 fn run_job_locked(
     job: &JobConfig,
     clock: &dyn Clock,
@@ -153,7 +153,7 @@ fn run_job_locked(
     Ok(summary)
 }
 
-/// 指定された`targets`をスキャンし、書き込み中のファイル(BR-7)をスキップした候補を返す
+/// 指定された`targets`をスキャンし、書き込み中のファイルをスキップした候補を返す
 fn scan_targets(
     job_name: &str,
     targets: &[WatchTarget],
@@ -180,8 +180,8 @@ fn scan_targets(
     Ok(usable)
 }
 
-/// BR-8/BR-9/BR-10/BR-3: archiveエントリを実行する。ターゲット単位でスキャン・判定・圧縮する
-/// (バンドル命名(BR-8)がターゲット単位のグルーピングを前提とするため、ターゲットをまたいで
+/// archiveエントリを実行する。ターゲット単位でスキャン・判定・圧縮する
+/// (バンドル命名がターゲット単位のグルーピングを前提とするため、ターゲットをまたいで
 /// 候補をまとめない)
 fn run_archive_entry(
     job_name: &str,
@@ -340,7 +340,7 @@ fn run_bundle_archive(
     Ok(())
 }
 
-/// BR-11/BR-12: relocateエントリを実行する
+/// relocateエントリを実行する
 fn run_relocate_entry(
     job_name: &str,
     relocate_config: &RelocateConfig,
@@ -418,7 +418,7 @@ fn run_relocate_entry(
     Ok(())
 }
 
-/// BR-13/BR-14: deleteエントリを実行する。セーフティブレーキはこのエントリ単位で評価する
+/// deleteエントリを実行する。セーフティブレーキはこのエントリ単位で評価する
 /// (2026-08-02改訂: ジョブ全体ではなくdeleteエントリ単位)
 fn run_delete_entry(
     job_name: &str,
@@ -814,7 +814,7 @@ mod tests {
 
     #[test]
     fn delete_finds_relocated_files_independently_in_a_later_run() {
-        // これが今回のFunctional Design改訂の主な動機: relocateとdeleteが別々の実行で
+        // targetsをステージ毎に持たせている主な理由: relocateとdeleteが別々の実行で
         // 完結する場合でも、deleteが自身のtargetsで退避先を独立にスキャンして発見できること
         let source_dir = tempdir().unwrap();
         let dest_dir = tempdir().unwrap();
@@ -822,7 +822,7 @@ mod tests {
         fs::write(&file, b"hello").unwrap();
         set_old_mtime(&file, Utc.with_ymd_and_hms(2020, 1, 1, 0, 0, 0).unwrap());
 
-        // ロックファイルの置き場所(設定ファイルのディレクトリ相当、BR-16)は監視対象とは
+        // ロックファイルの置き場所(設定ファイルのディレクトリ相当)は監視対象とは
         // 別にする(実運用に忠実。deleteのtargetsがdest_dirを"**/*"で監視するため、同じ
         // ディレクトリにロックファイルを置くとロックファイル自体を候補に含めてしまう)
         let lock_dir = tempdir().unwrap();
