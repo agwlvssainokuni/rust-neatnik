@@ -342,6 +342,8 @@ fn temp_path_for(destination: &Path) -> PathBuf {
 }
 
 /// 任意のファイルのmtimeを設定する。基準日時を後続ステージへ引き継ぐため、relocateモジュールからも再利用する
+// 代替の`std::fs::set_times`はRust 1.99以降でのみ利用できるため、MSRVを保つ目的で`filetime`を使い続ける
+#[allow(deprecated)]
 pub(crate) fn set_mtime(path: &Path, datetime: DateTime<Utc>) -> std::io::Result<()> {
     let file_time = FileTime::from_system_time(SystemTime::from(datetime));
     filetime::set_file_mtime(path, file_time)

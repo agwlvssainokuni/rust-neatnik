@@ -24,6 +24,8 @@ fn neatnik() -> Command {
     Command::cargo_bin("neatnik").unwrap()
 }
 
+// 代替の`std::fs::set_times`はRust 1.99以降でのみ利用できるため、MSRVを保つ目的で`filetime`を使い続ける
+#[allow(deprecated)]
 fn set_old_mtime(path: &Path) {
     let old = SystemTime::now() - std::time::Duration::from_secs(3600 * 24 * 3650);
     filetime::set_file_mtime(path, filetime::FileTime::from_system_time(old)).unwrap();
