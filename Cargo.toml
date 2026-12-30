@@ -2,6 +2,7 @@
 name = "neatnik"
 version = "0.2.4"
 edition = "2021"
+rust-version = "1.99"
 description = "Automated housekeeping (archive, relocate, delete) for log, working and temporary files."
 license = "Apache-2.0"
 
@@ -18,13 +19,12 @@ clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 serde = { version = "1", features = ["derive"] }
 serde_norway = "0.9"
-walkdir = "2"
+walkdir = "3"
 glob = "0.3"
 flate2 = "1"
 tar = "0.4"
-zip = "2"
+zip = { version = "9", default-features = false, features = ["deflate-flate2", "time"] }
 fd-lock = "4"
-filetime = "0.2"
 regex = "1"
 chrono = "0.4"
 chrono-tz = "0.10"
@@ -35,7 +35,7 @@ anyhow = "1"
 thiserror = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_Security"] }
 
 [dev-dependencies]
 proptest = "1"

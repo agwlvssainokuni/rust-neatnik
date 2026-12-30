@@ -22,7 +22,6 @@ use std::time::SystemTime;
 
 use chrono::{DateTime, Datelike, Utc};
 use chrono_tz::Tz;
-use filetime::FileTime;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 
@@ -342,11 +341,9 @@ fn temp_path_for(destination: &Path) -> PathBuf {
 }
 
 /// 任意のファイルのmtimeを設定する。基準日時を後続ステージへ引き継ぐため、relocateモジュールからも再利用する
-// 代替の`std::fs::set_times`はRust 1.99以降でのみ利用できるため、MSRVを保つ目的で`filetime`を使い続ける
-#[allow(deprecated)]
 pub(crate) fn set_mtime(path: &Path, datetime: DateTime<Utc>) -> std::io::Result<()> {
-    let file_time = FileTime::from_system_time(SystemTime::from(datetime));
-    filetime::set_file_mtime(path, file_time)
+    let times = fs::FileTimes::new().set_modified(SystemTime::from(datetime));
+    fs::set_times(path, times)
 }
 
 fn io_err<E: std::fmt::Display>(err: E) -> std::io::Error {
@@ -770,7 +767,7 @@ mod tests {
         let mut contents = BTreeMap::new();
         for i in 0..zip.len() {
             let mut entry = zip.by_index(i).unwrap();
-            let name = entry.name().to_string();
+            let name = entry.name().unwrap().to_string();
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf).unwrap();
             contents.insert(name, buf);
