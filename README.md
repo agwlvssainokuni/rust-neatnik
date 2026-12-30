@@ -1,5 +1,9 @@
 # neatnik
 
+[![Release](https://github.com/agwlvssainokuni/rust-neatnik/actions/workflows/release.yml/badge.svg)](https://github.com/agwlvssainokuni/rust-neatnik/actions/workflows/release.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/agwlvssainokuni/rust-neatnik)](https://github.com/agwlvssainokuni/rust-neatnik/releases/latest)
+[![License](https://img.shields.io/github/license/agwlvssainokuni/rust-neatnik)](./LICENSE)
+
 ログ・作業ファイル・一時ファイルのハウスキーピング(**アーカイブ→退避→削除**)を自動化するCLIツールです。設定ファイル(YAML)でジョブを定義し、基準日時からの経過日数に応じて古いファイルを段階的に圧縮・保管フォルダへの移動・削除します。
 
 ## 特徴
